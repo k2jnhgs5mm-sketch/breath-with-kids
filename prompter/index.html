@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="פרומפטר"><meta name="theme-color" content="#0f1114">
+<title>פרומפטר עברי</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Secular+One&display=swap">
+<style>
+:root{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+[hidden]{display:none!important}
+:root{
+  --ink:#0f1114;--panel:#181b20;--line:#2a2f37;--text:#eef0f3;--muted:#9aa3ae;--cue:#ffcf4a;--rec:#ff4d4d;
+  --display:"Secular One","Heebo",system-ui,sans-serif;
+  --body:"Heebo","Assistant","Arial Hebrew",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--ink);color:var(--text);font-family:var(--body);font-size:16px;margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--cue);outline-offset:2px}
+
+#editor{direction:rtl;max-width:760px;margin:0 auto;padding-block:20px 40px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:18px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--display);font-weight:400;font-size:30px;margin:0;letter-spacing:.2px}
+h1 span{color:var(--cue)}
+.sub{color:var(--muted);margin:0;font-size:14px}
+textarea#script{width:100%;box-sizing:border-box;min-height:38vh;resize:vertical;background:var(--panel);
+  border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:20px;line-height:1.6;direction:rtl}
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;margin-top:-10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px 20px;background:var(--panel);
+  border:1px solid var(--line);border-radius:10px;padding:16px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label{font-size:13px;color:var(--muted);display:flex;justify-content:space-between}
+.field output{color:var(--text);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--cue)}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;background:transparent;border:0;padding:8px 6px;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--cue);color:#1a1400;font-weight:700}
+.toggles{display:flex;flex-wrap:wrap;gap:10px 18px}
+.toggles label{display:flex;align-items:center;gap:8px;font-size:15px}
+.toggles input{accent-color:var(--cue);width:18px;height:18px}
+.go{display:flex;gap:12px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:14px 18px;font-weight:700;font-size:17px}
+.btn.primary{background:var(--cue);color:#1a1400;border-color:var(--cue);flex:1;min-width:200px}
+.note{font-size:13px;color:var(--muted);line-height:1.6;margin:0}
+.note b{color:var(--text)}
+
+#stage{position:fixed;inset:0;background:#000;z-index:5;overflow:hidden;touch-action:none}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cam.mirror{transform:scaleX(-1)}
+#band{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 8px);transition:top .2s;display:flex;justify-content:center;pointer-events:none}
+#window{position:relative;overflow:hidden;border-radius:14px;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 70%,transparent 100%);
+          mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 70%,transparent 100%)}
+#window .shade{position:absolute;inset:0;background:#000}
+#roll{position:relative;direction:rtl;text-align:right;padding:0 18px;font-weight:700;line-height:1.38;
+  white-space:pre-wrap;word-break:break-word;will-change:transform;color:#fff;
+  text-shadow:0 0 2px #000,0 0 2px #000,0 1px 4px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.55)}
+#roll.center{text-align:center}
+#cueline{position:absolute;left:6px;right:6px;height:0;border-top:2px dashed var(--cue);opacity:.55}
+#cueline::before,#cueline::after{content:"";position:absolute;top:-7px;border:6px solid transparent}
+#cueline::before{right:-6px;border-right-color:var(--cue)}
+#cueline::after{left:-6px;border-left-color:var(--cue)}
+
+#count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);
+  font-size:min(40vw,240px);color:var(--cue);text-shadow:0 4px 30px rgba(0,0,0,.6);pointer-events:none}
+#recdot{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 12px);
+  display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.55);padding:4px 10px;border-radius:99px;
+  font-size:14px;font-variant-numeric:tabular-nums;direction:ltr}
+#recdot i{width:10px;height:10px;border-radius:50%;background:var(--rec);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+
+#bar{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;direction:rtl;
+  padding:12px max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));
+  background:linear-gradient(to top,rgba(0,0,0,.75),transparent);transition:opacity .3s}
+#bar.dim{opacity:.15}
+#bar button{background:rgba(20,22,26,.8);border:1px solid rgba(255,255,255,.18);border-radius:99px;min-width:52px;height:48px;
+  padding:0 16px;font-size:16px;font-weight:700;color:#fff;display:flex;align-items:center;gap:6px}
+#bar button.rec{border-color:var(--rec);color:var(--rec)}
+#bar button.rec.on{background:var(--rec);color:#fff}
+#bar .spd{font-variant-numeric:tabular-nums;min-width:62px;justify-content:center;pointer-events:none;background:transparent;border-color:transparent}
+#nocam{position:absolute;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);direction:rtl;
+  background:rgba(30,33,38,.92);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px;color:var(--muted);
+  width:min(92vw,460px);box-sizing:border-box;text-align:center;line-height:1.5}
+
+#review{position:fixed;inset:0;z-index:8;background:rgba(10,11,13,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;direction:rtl;
+  padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+#review video{max-width:100%;max-height:62vh;border-radius:12px;background:#000}
+#review .go{justify-content:center}
+#review a.btn{text-decoration:none;color:#1a1400}
+@media (prefers-reduced-motion:reduce){#recdot i{animation:none}#bar{transition:none}}
+</style>
+</head><body>
+
+<main id="editor">
+  <header>
+    <h1>פרומפטר <span>עברי</span></h1>
+    <p class="sub">רואים את עצמך במצלמה, והטקסט רץ מעל הפריים</p>
+  </header>
+
+  <textarea id="script" spellcheck="false" aria-label="הטקסט שלך"></textarea>
+  <div class="meta"><span id="wc">0 מילים</span><span id="dur">≈ 0:00 דקות דיבור</span></div>
+
+  <section class="grid" aria-label="הגדרות">
+    <div class="field"><label for="size">גודל טקסט <output id="sizeO"></output></label><input id="size" type="range" min="22" max="80" step="1"></div>
+    <div class="field"><label for="speed">מהירות גלילה <output id="speedO"></output></label><input id="speed" type="range" min="1" max="20" step="1"></div>
+    <div class="field"><label for="width">רוחב עמודה <output id="widthO"></output></label><input id="width" type="range" min="40" max="100" step="5"></div>
+    <div class="field"><label for="height">גובה אזור הקריאה <output id="heightO"></output></label><input id="height" type="range" min="20" max="70" step="5"></div>
+    <div class="field"><label for="top">מיקום הטקסט על המסך <output id="topO"></output></label><input id="top" type="range" min="0" max="60" step="1"></div>
+    <div class="field"><label for="shade">כהות רקע מאחורי הטקסט <output id="shadeO"></output></label><input id="shade" type="range" min="0" max="90" step="5"></div>
+    <div class="field"><label>יישור</label>
+      <div class="seg" id="align"><button type="button" data-v="right">ימין</button><button type="button" data-v="center">מרכז</button></div></div>
+    <div class="field" style="grid-column:1/-1">
+      <div class="toggles">
+        <label><input id="countdown" type="checkbox"> ספירה לאחור 3 שניות</label>
+        <label><input id="mirrorCam" type="checkbox"> סלפי כמו מראה</label>
+        <label><input id="flipText" type="checkbox"> היפוך טקסט (למראת פרומפטר)</label>
+      </div>
+    </div>
+  </section>
+
+  <div class="go">
+    <button class="btn primary" id="start" type="button">התחל ▶</button>
+  </div>
+  <p class="note">
+    <b>במסך הפרומפטר:</b> הקשה על המסך עוצרת וממשיכה. גרירה באצבע מזיזה את הטקסט קדימה ואחורה.
+    <br><b>טיפ:</b> עמודה צרה וטקסט גדול מקטינים את תנועת העיניים, ולכן הצופה לא רואה שאתה קורא.
+  </p>
+</main>
+
+<div id="stage" hidden>
+  <video id="cam" playsinline muted autoplay></video>
+  <div id="band"><div id="window"><div class="shade" id="shadeEl"></div><div id="roll"></div><div id="cueline"></div></div></div>
+  <div id="count" hidden></div>
+  <div id="recdot" hidden><i></i><span id="rectime">0:00</span></div>
+  <div id="nocam" hidden></div>
+  <div id="bar">
+    <button type="button" id="bExit" aria-label="יציאה">✕ יציאה</button>
+    <button type="button" id="bBack" aria-label="חזרה להתחלה">⟲ התחלה</button>
+    <button type="button" id="bSlow" aria-label="האט">−</button>
+    <button type="button" class="spd" id="bSpd" tabindex="-1">5</button>
+    <button type="button" id="bFast" aria-label="האץ">+</button>
+    <button type="button" id="bPlay">❚❚ עצור</button>
+    <button type="button" id="bFlip" aria-label="החלף מצלמה" hidden>⇄ מצלמה</button>
+    <button type="button" class="rec" id="bRec" hidden>● הקלט</button>
+  </div>
+</div>
+
+<div id="review" hidden>
+  <video id="playback" controls playsinline></video>
+  <div class="go">
+    <a class="btn primary" id="dl" href="#" download>שמור את הסרטון</a>
+    <button class="btn" type="button" id="again">צלם שוב</button>
+    <button class="btn" type="button" id="toEditor">חזרה לעריכה</button>
+  </div>
+  <p class="note" id="dlnote"></p>
+</div>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const SAMPLE = `שלום לכולם, ותודה שאתם כאן.
+
+היום אני רוצה לספר לכם על משהו שלמדתי בדרך הקשה: הדבר הכי חשוב בסרטון קצר הוא שלוש השניות הראשונות.
+
+אם לא תפסתם את הצופה מיד, הוא כבר גולל הלאה, גם אם כל השאר מושלם.
+
+אז הנה הטיפ שלי: תתחילו בשאלה, או במשפט שמפתיע, ורק אחר כך תסבירו.
+
+נסו את זה בסרטון הבא שלכם, ותכתבו לי בתגובות איך הלך.`;
+
+const DEF = {text:SAMPLE,size:40,speed:5,width:86,height:34,top:22,shade:10,facing:"user",align:"right",countdown:true,mirrorCam:true,flipText:false};
+let S = {...DEF};
+try { Object.assign(S, JSON.parse(localStorage.getItem("hebprompter") || "{}")); } catch(e) {}
+const save = () => { try { localStorage.setItem("hebprompter", JSON.stringify(S)); } catch(e) {} };
+
+const ta = $("script");
+ta.value = S.text;
+const updateCount = () => {
+  const n = (ta.value.trim().match(/\S+/g) || []).length;
+  const sec = Math.round(n / 2.2);
+  $("wc").textContent = n + " מילים";
+  $("dur").textContent = "≈ " + Math.floor(sec/60) + ":" + String(sec%60).padStart(2,"0") + " דקות דיבור";
+};
+ta.addEventListener("input", () => { S.text = ta.value; save(); updateCount(); });
+updateCount();
+
+const ranges = {size:v=>v+"px", speed:v=>v, width:v=>v+"%", height:v=>v+"%", top:v=>v===0?"ליד העדשה":v+"% מלמעלה", shade:v=>v+"%"};
+for (const k in ranges) {
+  const el = $(k), out = $(k+"O");
+  el.value = S[k]; out.textContent = ranges[k](S[k]);
+  el.addEventListener("input", () => { S[k] = +el.value; out.textContent = ranges[k](S[k]); save(); });
+}
+["countdown","mirrorCam","flipText"].forEach(k => { const el=$(k); el.checked=S[k]; el.addEventListener("change",()=>{S[k]=el.checked;save();}); });
+const alignBtns = [...$("align").children];
+const paintAlign = () => alignBtns.forEach(b => b.setAttribute("aria-pressed", b.dataset.v===S.align));
+alignBtns.forEach(b => b.addEventListener("click", () => { S.align=b.dataset.v; save(); paintAlign(); }));
+paintAlign();
+
+const stage=$("stage"), roll=$("roll"), win=$("window"), cam=$("cam"), bar=$("bar");
+let pos=0, playing=false, last=0, raf=0, stream=null, wake=null, maxPos=0, cueY=0;
+
+function layout(){
+  const vh = window.innerHeight;
+  const h = Math.round(vh * S.height/100);
+  $("band").style.top = `calc(env(safe-area-inset-top,0px) + 8px + ${S.top}vh)`;
+  win.style.width = S.width + "%";
+  win.style.height = h + "px";
+  roll.style.fontSize = S.size + "px";
+  roll.classList.toggle("center", S.align==="center");
+  $("shadeEl").style.opacity = S.shade/100;
+  cueY = Math.round(h * 0.32);
+  $("cueline").style.top = cueY + "px";
+  roll.style.paddingTop = cueY + "px";
+  roll.style.paddingBottom = h + "px";
+  maxPos = Math.max(0, roll.scrollHeight - h);
+  pos = Math.min(pos, maxPos);
+  paint();
+}
+function paint(){
+  roll.style.transform = `translateY(${-pos}px)` + (S.flipText ? " scaleX(-1)" : "");
+}
+function tick(t){
+  if (!playing) return;
+  const dt = Math.min(0.1, (t - last)/1000); last = t;
+  pos += S.speed * S.size * 0.16 * dt;
+  if (pos >= maxPos) { pos = maxPos; setPlaying(false); }
+  paint();
+  raf = requestAnimationFrame(tick);
+}
+function setPlaying(p){
+  playing = p;
+  $("bPlay").textContent = p ? "❚❚ עצור" : "▶ המשך";
+  cancelAnimationFrame(raf);
+  if (p) { last = performance.now(); raf = requestAnimationFrame(tick); }
+  bar.classList.toggle("dim", p);
+}
+const showSpeed = () => $("bSpd").textContent = "מהירות " + S.speed;
+function speed(d){ S.speed = Math.max(1, Math.min(20, S.speed + d)); $("speed").value=S.speed; $("speedO").textContent=S.speed; save(); showSpeed(); }
+
+async function openCamera(){
+  const note = $("nocam");
+  note.hidden = true;
+  if (stream) return true;
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error("none");
+    stream = await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:S.facing, width:{ideal:1920}, height:{ideal:1080}}, audio:{echoCancellation:true,noiseSuppression:true}});
+    cam.srcObject = stream;
+    cam.classList.toggle("mirror", S.mirrorCam && S.facing==="user");
+    $("bFlip").hidden = false;
+    $("bRec").hidden = typeof MediaRecorder === "undefined";
+    return true;
+  } catch(e) {
+    $("bRec").hidden = true; $("bFlip").hidden = true;
+    note.textContent = "אין גישה למצלמה. באייפון: פתחו את הקישור ב-Safari ואשרו גישה למצלמה ולמיקרופון (הגדרות > Safari > מצלמה).";
+    note.hidden = false;
+    setTimeout(() => note.hidden = true, 9000);
+    return false;
+  }
+}
+function closeCamera(){
+  if (stream) { stream.getTracks().forEach(t=>t.stop()); stream=null; cam.srcObject=null; }
+}
+
+function countdown(){
+  return new Promise(res => {
+    if (!S.countdown) return res();
+    const c = $("count"); let n = 3; c.hidden=false; c.textContent=n;
+    const iv = setInterval(() => { n--; if (n<=0){ clearInterval(iv); c.hidden=true; res(); } else c.textContent=n; }, 1000);
+  });
+}
+
+async function begin(record){
+  setPlaying(false);
+  pos = 0; layout();
+  await countdown();
+  if (record) startRec();
+  setPlaying(true);
+}
+
+async function start(){
+  roll.textContent = S.text.trim() || "כתבו כאן את הטקסט שלכם";
+  cam.classList.toggle("mirror", S.mirrorCam && S.facing==="user");
+  stage.hidden = false;
+  showSpeed();
+  try { await stage.requestFullscreen?.(); } catch(e) {}
+  try { wake = await navigator.wakeLock?.request("screen"); } catch(e) {}
+  await openCamera();
+  layout();
+  begin(false);
+}
+function exit(){
+  setPlaying(false);
+  if (rec) stopRec();
+  stage.hidden = true;
+  closeCamera();
+  try { wake?.release(); } catch(e) {} wake=null;
+  if (document.fullscreenElement) document.exitFullscreen?.().catch(()=>{});
+}
+
+let rec=null, chunks=[], recStart=0, recIv=0, lastUrl=null;
+function pickType(){
+  const types=["video/mp4;codecs=avc1,mp4a","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+  return types.find(t => MediaRecorder.isTypeSupported?.(t)) || "";
+}
+function startRec(){
+  if (!stream || rec) return;
+  chunks=[];
+  const type = pickType();
+  try { rec = new MediaRecorder(stream, type ? {mimeType:type, videoBitsPerSecond:8e6} : undefined); }
+  catch(e){ rec = new MediaRecorder(stream); }
+  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  rec.onstop = showReview;
+  rec.start(1000);
+  recStart = Date.now();
+  $("recdot").hidden=false; $("bRec").classList.add("on"); $("bRec").textContent="■ עצור הקלטה";
+  recIv = setInterval(() => { const s=Math.floor((Date.now()-recStart)/1000); $("rectime").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }, 250);
+}
+function stopRec(){
+  if (!rec) return;
+  clearInterval(recIv);
+  $("recdot").hidden=true; $("bRec").classList.remove("on"); $("bRec").textContent="● הקלט";
+  const r = rec; rec = null;
+  setPlaying(false);
+  r.stop();
+}
+function showReview(){
+  const type = (chunks[0] && chunks[0].type) || "video/webm";
+  const blob = new Blob(chunks, {type});
+  if (lastUrl) URL.revokeObjectURL(lastUrl);
+  lastUrl = URL.createObjectURL(blob);
+  const ext = type.includes("mp4") ? "mp4" : "webm";
+  const d = new Date(), stamp = d.toISOString().slice(0,16).replace(/[:T]/g,"-");
+  $("playback").src = lastUrl;
+  $("dl").href = lastUrl; $("dl").download = "prompter-" + stamp + "." + ext;
+  $("dlnote").textContent = ext==="webm" ? "הקובץ נשמר בפורמט WebM. אינסטגרם, טיקטוק ו-CapCut מקבלים אותו." : "";
+  $("review").hidden = false;
+}
+$("again").onclick = () => { $("review").hidden=true; $("playback").pause(); begin(true); };
+$("toEditor").onclick = () => { $("review").hidden=true; $("playback").pause(); exit(); };
+
+$("start").onclick = start;
+$("bExit").onclick = e => { e.stopPropagation(); exit(); };
+$("bBack").onclick = e => { e.stopPropagation(); pos=0; paint(); };
+$("bSlow").onclick = e => { e.stopPropagation(); speed(-1); };
+$("bFast").onclick = e => { e.stopPropagation(); speed(1); };
+$("bPlay").onclick = e => { e.stopPropagation(); setPlaying(!playing); };
+$("bFlip").onclick = async e => { e.stopPropagation(); if (rec) return; S.facing = S.facing==="user" ? "environment" : "user"; save(); closeCamera(); await openCamera(); };
+$("bRec").onclick = e => { e.stopPropagation(); rec ? stopRec() : begin(true); };
+
+let drag=null, moved=false;
+stage.addEventListener("pointerdown", e => { if (e.target.closest("#bar")) return; drag={y:e.clientY,p:pos}; moved=false; });
+stage.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const dy = e.clientY - drag.y;
+  if (Math.abs(dy) > 6) moved = true;
+  if (moved) { pos = Math.max(0, Math.min(maxPos, drag.p - dy)); paint(); }
+});
+stage.addEventListener("pointerup", e => {
+  if (!drag) return;
+  if (!moved && !e.target.closest("#bar")) setPlaying(!playing);
+  drag=null;
+});
+document.addEventListener("keydown", e => {
+  if (stage.hidden || !$("review").hidden) return;
+  if (e.key===" ") { e.preventDefault(); setPlaying(!playing); }
+  else if (e.key==="ArrowUp") { e.preventDefault(); speed(1); }
+  else if (e.key==="ArrowDown") { e.preventDefault(); speed(-1); }
+  else if (e.key==="Escape") exit();
+});
+window.addEventListener("resize", () => { if (!stage.hidden) layout(); });
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState==="visible" && !stage.hidden && !wake) { try { wake = await navigator.wakeLock?.request("screen"); } catch(e) {} }
+});
+})();
+</script>
+</body></html>
